@@ -13,12 +13,6 @@
 
 # links
 
-* androidgamehacks [forum thread](http://www.androidgamehacks.net/forums/showthread.php?tid=33923): "COC SSL DECRYPTION..WHO KNOWS??"
-   * note: coc does not use ssl.
-* androidgamehacks [forum thread](http://www.androidgamehacks.net/forums/showthread.php?tid=27679): "Clash of Clans [HACKING DISCUSSION/IDEAS]"
-* androidgamehacks [forum thread](http://www.androidgamehacks.net/forums/showthread.php?tid=33118): "clash of clans libg.so (functions renamed) ida database"
-* [cocdevforum](http://cocdevforum.ml/)
-* [cube core](http://cube-core.cf/)
-* [bytecodeclub](https://the.bytecode.club/)
-* [UltraPowa](http://www.ultrapowa.com/forum)
-
+* [The Bytecode Club](https://the.bytecode.club/)
+* [Ultrapowa Community](http://www.ultrapowa.com/forum)
+* [RedMoon Forum](http://forum.redmoon.io/)

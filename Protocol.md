@@ -14,14 +14,17 @@
 * The client initializes two rc4 streams (one for client->server and another for server->client communication) with key: `basekey`+"nonce"
     * len(`basekey`+"nonce") bytes are skipped initially.
     * bytes of the packets' payloads are XORed against bytes from the keystreams
+
     Note: the `basekey` is: `fhsd6f86f67rt8fw78fw789we78r9789wer6re`
 
 * The client connects to port 9339 ( or  843, 1863, 3724, 30000 ) of the server gamea.clashofclans.com
+
     Note: the server seems to be hosted in the amazon cloud.
 
 * The client sends a [[Login|Messages/Login]] packet
    * When logging in for the first time, the uid fields are set to 0
    * this packet contains the `client seed` value
+
    Note: the masterhash has to be correct, if not you will get a [[LoginFailed|Messages/LoginFailed]] message containing the updated fingerprint.json contents.
 
 * The server responds with a [[Encryption|Messages/Encryption]] packet, containing the `server random` value.
@@ -31,6 +34,7 @@
 * The client creates two new rc4 streams, now with key: `basekey`+`servernonce`
 
 * Then the server continues with a [[LoginOk|Messages/LoginOk]] message
+
 * Followed by the gamestate in a [[OwnHomeData|Messages/OwnHomeData]] message.
 
 ```python

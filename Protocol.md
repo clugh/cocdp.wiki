@@ -11,7 +11,7 @@
 
 # Protocol
 
-1. Server generates a key pair with `crypto_box_keypair`, keeps private key secret, and puts public key (`serverkey`) in `libg.so`.
+1. Server generates a key pair with `crypto_box_keypair`, keeps the private key secret, and puts the public key (`serverkey`) in `libg.so`.
 
 2. Client reads `serverkey` from `libg.so`.
 
@@ -19,7 +19,7 @@
 
 4. Server sends `20100` packet to client unencrypted.
 
-    It contains only a 24 byte binary string that the client sends back to the server in packet 10101.
+    It contains only a 24 byte binary string that the client sends back to the server in packet `10101`.
 
 5. Client generates a little-endian nonce (`snonce`) using `randombytes`+1.
 

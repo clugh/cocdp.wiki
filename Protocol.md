@@ -21,11 +21,11 @@
 
     It contains only a 24 byte binary string that the client sends back to the server in packet `10101`.
 
-5. Client generates a little-endian nonce (`snonce`) using `randombytes`+1.
+5. Client generates a little-endian nonce (`snonce`) using `randombytes`-1.
 
     It will be used to encrypt all client->server packets *after* `10101`.
 
-    Note: It appears that the output of `randombytes` may only be incremented some of the time.  I experienced a few anomalies, but as the value actually sent to the server is the important one, I didn't investigate further. This is only applicable if you are intercepting the data from `randombytes` and comparing it to `snonce`.
+    Note: It appears that the output of `randombytes` may only be decremented some of the time.  I experienced a few anomalies, but as the value actually sent to the server is the important one, I didn't investigate further. This is only applicable if you are intercepting the data from `randombytes` and comparing it to `snonce`.
 
 6. Client generates a key pair (`pk` and `sk`) with `crypto_box_keypair`.
 

@@ -11,112 +11,82 @@
 
 # Protocol
 
-* The client initializes two rc4 streams (one for client->server and another for server->client communication) with key: `basekey`+"nonce"
-    * len(`basekey`+"nonce") bytes are skipped initially.
-    * bytes of the packets' payloads are XORed against bytes from the keystreams
+1. Server generates a key pair with `crypto_box_keypair`, keeps private key secret, and puts public key (`serverkey`) in `libg.so`.
 
-    Note: the `basekey` is: `fhsd6f86f67rt8fw78fw789we78r9789wer6re`
+2. Client reads `serverkey` from `libg.so`.
 
-* The client connects to port 9339 ( or  843, 1863, 3724, 30000 ) of the server gamea.clashofclans.com
+3. Client sends `10100` packet to server unencrypted.
 
-    Note: the server seems to be hosted in the amazon cloud.
+4. Server sends `20100` packet to client unencrypted.
 
-* The client sends a [[Login|Messages/Login]] packet
-   * When logging in for the first time, the uid fields are set to 0
-   * this packet contains the `client seed` value
+    It contains only a 24 byte binary string that the client sends back to the server in packet 10101.
 
-   Note: the masterhash has to be correct, if not you will get a [[LoginFailed|Messages/LoginFailed]] message containing the updated fingerprint.json contents.
+5. Client generates a little-endian nonce (`snonce`) using `randombytes`+1.
 
-* The server responds with a [[Encryption|Messages/Encryption]] packet, containing the `server random` value.
+    It will be used to encrypt all client->server packets *after* `10101`.
 
-* The client calculates a new nonce (`servernonce`) by scrambling the `server random` with the `client seed` using the algorithm listed below.
+    Note: It appears that the output of `randombytes` may only be incremented some of the time.  I experienced a few anomalies, but as the value actually sent to the server is the important one, I didn't investigate further. This is only applicable if you are intercepting the data from `randombytes` and comparing it to `snonce`.
 
-* The client creates two new rc4 streams, now with key: `basekey`+`servernonce`
+6. Client generates a key pair (`pk` and `sk`) with `crypto_box_keypair`.
 
-* Then the server continues with a [[LoginOk|Messages/LoginOk]] message
+7. Client generates `nonce` with `blake2b` using `pk` and `serverkey`.
 
-* Followed by the gamestate in a [[OwnHomeData|Messages/OwnHomeData]] message.
+8. Client generates a shared key (`s`) with `crypto_box_beforenm` using `sk` and `serverkey`.
 
-```python
-import struct
-def lshift(num, n):
-    return (num*(2**n))%(2**32)
-def rshift(num, n):
-    highbits= 0
-    if num&(2**31):
-        highbits= (2**n-1)*(2**(32-n))
-    return (num/(2**n))|highbits
-def isneg(num):
-    return num&(2**31)
-def negate(num):
-    return (~num)+1
-class prng:
-    def __init__(self, seed):
-        self.seed= seed
-    def next(self):
-        mask=0x100000000
-        v3= self.seed if self.seed else 0xffffffff
+9. Client sends `10101` packet encrypted with `crypto_box_afternm` using `s` and `nonce` to server.
 
-        v3 ^= lshift(v3,13)
-        v3 ^= rshift(v3,17)
-        v3 ^= lshift(v3,5)
+    It is prefixed with the 24 byte binary string from packet `20100` and `snonce` *before* encryption.
 
-        self.seed= v3
-        if isneg(v3):
-            v3= negate(v3)
-        return v3%0x100
+    It is prefixed with `pk` *after* encryption.
 
-def scramble(data, seed):
-    rng= prng(seed)
-    return "".join(chr(ord(c)^rng.next()) for c in data)
-```
+10. Server reads `pk` from packet `10101`.
 
-in version 7.x the scramble function has changed to:
+11. Server generates `nonce` with `blake2b` using `pk` and `serverkey`.
 
-```python
-class scramble7prng:
-    def __init__(self, seed):
-        self.ix= 0
-        self.buffer= [ 0 for i in range(624) ]
-        self.seedbuffer(seed)
-    def dumpbuffer(self):
-        for x in self.buffer:
-            print " %08x" % x,
-        print
-    def seedbuffer(self, seed):
-        for i in range(624):
-            self.buffer[i]= seed
-            seed= (1812433253 * ((seed ^ rshift(seed, 30)) + 1)) & 0xFFFFFFFF
-    def getbyte(self):
-        x= self.getint()
-        if isneg(x):
-            x= negate(x)
-        return x % 256
-    def getint(self):
-        if self.ix==0:
-            self.mixbuffer()
-        val= self.buffer[self.ix]
-        self.ix = (self.ix+1) % 624
+12. Server generates a shared key (`s`) with `crypto_box_beforenm` using its private key and `pk`.
 
-        val ^= rshift(val, 11) ^ lshift((val ^ rshift(val, 11)), 7) & 0x9D2C5680;
-        return rshift((val ^ lshift(val, 15) & 0xEFC60000), 18) ^ val ^ lshift(val, 15) & 0xEFC60000;
-    def mixbuffer(self):
-        i=0
-        j=0
-        while i<624:
-            i += 1
-            v4= (self.buffer[i%624] & 0x7FFFFFFF) + (self.buffer[j]&0x80000000)
-            v6 = rshift(v4,1) ^ self.buffer[(i+396)%624]
-            if v4&1:
-                v6 ^= 0x9908B0DF
-            self.buffer[j] = v6
-            j += 1
+13. Server decrypts packet `10101` with `crypto_box_afternm_open` using `s` and `nonce`.
 
+14. Server reads `snonce` from packet `10101`.
 
-def newscramble(serverrandom, seed):
-    prng= scramble7prng(seed)
-    for i in range(100):
-        byte100= prng.getbyte()
-    return "".join(chr(ord(c)^(prng.getbyte()&byte100)) for c in serverrandom)
-```
+15. Server generates a little-endian nonce (`rnonce`) using `randombytes`.
 
+    It will be used to encrypt all server->client packets *after* `20104`.
+
+16. Server generates a key pair with `crypto_box_keypair`.
+
+17. Server generates a shared key (`k`) using the keypair from the previous step.
+
+18. Server generates `nonce` with `blake2b` using `snonce`, `pk`, and `serverkey`.
+
+19. Server sends `20104` packet encrypted with `crypto_box_afternm` using `s` and `nonce` to client.
+
+    It is prefixed with `rnonce` and `k` *before* encryption.
+
+20. Client generates `nonce` with `blake2b` using `snonce`, `pk`, and `serverkey`.
+
+21. Client generates a shared key (`s`) with `crypto_box_beforenm` using `sk` and `serverkey`.
+
+22. Client decrypts packet `20104` with `crypto_box_afternm_open` using `s` and `nonce`.
+
+23. Client reads `rnonce` and `k` from packet `20104`.
+
+24. For all subsequent client->server packets:
+
+    1. Both the client and server increment `snonce` by 2.
+
+        Reminder: `snonce` is little-endian.
+
+    2. Client encrypts packet with `crypto_box_afternm` using `k` and `snonce`.
+
+    3. Server decrypts packet with `crypto_box_afternm_open` using `k` and `snonce`.
+
+    For all subsequent server->client packets:
+
+    1. Both the client and server increment `rnonce` by 2.
+
+        Reminder: `rnonce` is little-endian.
+
+    2. Server encrypts packet with `crypto_box_afternm` using `k` and `snonce`.
+
+    3. Client decrypts packet with `crypto_box_afternm_open` using `k` and `snonce`.

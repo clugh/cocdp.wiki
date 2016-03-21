@@ -87,6 +87,6 @@
 
         Reminder: `rnonce` is little-endian.
 
-    2. Server encrypts packet with `crypto_box_afternm` using `k` and `snonce`.
+    2. Server encrypts packet with `crypto_box_afternm` using `k` and `rnonce`.
 
-    3. Client decrypts packet with `crypto_box_afternm_open` using `k` and `snonce`.
+    3. Client decrypts packet with `crypto_box_afternm_open` using `k` and `rnonce`.

@@ -10,6 +10,7 @@
 | +07 | <length> | encrypted message
 
 # Protocol
+> NOTE: The Cryptography methods shown here no longer work with Clash of Clans, Boom Beach and Hay Day; they are only relevant to Clash Royale now.
 
 1. Server generates a key pair with `crypto_box_keypair`, keeps the private key secret, and puts the public key (`serverkey`) in `libg.so`.
 

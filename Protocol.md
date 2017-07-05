@@ -6,7 +6,7 @@
 | --- | ----- | ------------------
 | +00 | 2byte | message id, see [[Protocol Messages]]
 | +02 | 3byte | payload length
-| +05 | 2byte | unknown
+| +05 | 2byte | version (Doesn't appear to matter, you can use `0x00, 0x00`)
 | +07 | <length> | encrypted message
 
 # Protocol
